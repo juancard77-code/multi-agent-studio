@@ -1,0 +1,6 @@
+.githooks/* text eol=lf
+*.sh text eol=lf
+*.command text eol=lf
+*.bat text eol=crlf
+tools/card-ledger.json text eol=lf
+docs/MODEL-LOG.md merge=union

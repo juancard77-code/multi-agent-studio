@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multi-Agent Card Studio — Board Viewer</title>
+  <style>
+    :root {
+      --bg: #0f141b;
+      --panel: #161d27;
+      --card: #1c2532;
+      --border: #2a3648;
+      --text: #e6edf5;
+      --muted: #93a3b8;
+      --accent: #4ea1ff;
+      --green: #3fb950;
+      --amber: #d29922;
+      --purple: #a371f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg); color: var(--text); min-height: 100vh;
+    }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+      padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--border);
+    }
+    header h1 { margin: 0; font-size: 17px; font-weight: 650; }
+    .meta { color: var(--muted); font-size: 13px; }
+    .spacer { flex: 1; }
+    select, button, input[type="search"], label.btn {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 10px; font-size: 13px; cursor: pointer;
+    }
+    input[type="search"] { cursor: text; min-width: 180px; }
+    label.btn input { display: none; }
+    button:hover, label.btn:hover { border-color: var(--accent); }
+    .tabs { display: flex; gap: 8px; padding: 12px 20px 0; flex-wrap: wrap; }
+    .tab { padding: 7px 12px; border-radius: 7px; background: transparent; border: 1px solid transparent; color: var(--muted); }
+    .tab.active { background: var(--panel); border-color: var(--border); color: var(--text); }
+    .board {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px; padding: 16px 20px 32px;
+    }
+    .col {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .col h2 {
+      margin: 0; font-size: 14px; display: flex; justify-content: space-between;
+      color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 8px;
+    }
+    .count { color: var(--muted); font-weight: 500; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px; font-size: 13px; line-height: 1.4;
+    }
+    .card.done { opacity: 0.65; }
+    .card-top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 5px; }
+    .pill {
+      font-size: 11px; padding: 2px 7px; border-radius: 999px; font-weight: 600;
+      border: 1px solid var(--border); background: rgba(78,161,255,0.12); color: var(--accent);
+    }
+    .pill.id { background: rgba(255,255,255,0.06); color: var(--text); font-family: ui-monospace, monospace; }
+    .pill.model { background: rgba(163,113,247,0.14); color: var(--purple); }
+    .pill.wait { background: rgba(210,153,34,0.16); color: var(--amber); }
+    .pill.lock { background: rgba(63,185,80,0.14); color: var(--green); }
+    .card-title { font-weight: 600; margin-bottom: 4px; }
+    .card-preview { color: var(--muted); font-size: 12px; }
+    .stages { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; }
+    .stage { font-size: 11px; padding: 1px 6px; border-radius: 5px; background: #10161e; border: 1px solid var(--border); color: var(--muted); }
+    .stage.done { color: var(--green); border-color: rgba(63,185,80,0.4); }
+    .lanes { padding: 16px 20px 32px; display: grid; gap: 12px; }
+    .lane { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .lane h3 { margin: 0 0 6px; font-size: 15px; }
+    .dropzone {
+      margin: 20px; padding: 28px; border: 2px dashed var(--border); border-radius: 12px;
+      text-align: center; color: var(--muted);
+    }
+    .dropzone.drag { border-color: var(--accent); color: var(--text); }
+    .empty { color: var(--muted); font-size: 12px; font-style: italic; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 id="projectTitle">Multi-Agent Card Studio</h1>
+    <span class="meta" id="projectMeta">Loading boards…</span>
+    <span class="spacer"></span>
+    <input type="search" id="searchBox" placeholder="Search cards…">
+    <select id="agentFilter"><option value="all">All agents</option></select>
+    <button id="refreshBtn" type="button">Refresh</button>
+    <label class="btn">Load .md files<input id="fileInput" type="file" multiple accept=".md,.json"></label>
+  </header>
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-view="MAIN-BOARD.md">Main Board</button>
+    <button class="tab" data-view="BACKLOG.md">Backlog</button>
+    <button class="tab" data-view="LANES">Progress Lanes</button>
+    <button class="tab" data-view="LATER.md">Later</button>
+    <button class="tab" data-view="RECURRING.md">Recurring</button>
+  </div>
+  <main id="app"></main>
+  <div id="dropzone" class="dropzone" hidden>
+    Drop <code>MAIN-BOARD.md</code>, <code>BACKLOG.md</code>, <code>PROGRESS-MAP.md</code>, and <code>studio.json</code> here — or run <code>node tools/serve-board.cjs</code> for live auto-sync.
+  </div>
+
+  <script src="./board-parse.js"></script>
+  <script>
+    const state = { raw: {}, view: 'MAIN-BOARD.md', agent: 'all', q: '' };
+    const app = document.getElementById('app');
+    const dropzone = document.getElementById('dropzone');
+
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    async function loadLive() {
+      try {
+        const res = await fetch('/api/studio', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        state.raw = await res.json();
+        dropzone.hidden = true;
+        render();
+        return;
+      } catch (_) {}
+      const files = ['studio.json', 'MAIN-BOARD.md', 'BACKLOG.md', 'RECURRING.md', 'LATER.md', 'PROGRESS-MAP.md'];
+      let loaded = 0;
+      await Promise.all(files.map(async (f) => {
+        try {
+          const r = await fetch('../' + f, { cache: 'no-store' });
+          if (r.ok) { state.raw[f] = await r.text(); loaded++; }
+        } catch (_) {}
+      }));
+      dropzone.hidden = loaded > 0;
+      render();
+    }
+
+    function updateHeader(cards) {
+      let title = 'Multi-Agent Card Studio';
+      let meta = `${cards.filter(c => !c.isDone).length} open card(s)`;
+      if (state.raw['studio.json']) {
+        try {
+          const cfg = JSON.parse(state.raw['studio.json']);
+          if (cfg.project && cfg.project.name) title = cfg.project.name + ' — Studio Board';
+          meta = `${cfg.initialized ? 'Active' : 'Uninitialized'} · ${cfg.workflow.mode} · ${cards.filter(c => !c.isDone).length} open card(s)`;
+        } catch (_) {}
+      }
+      document.getElementById('projectTitle').textContent = title;
+      document.getElementById('projectMeta').textContent = meta;
+
+      const sel = document.getElementById('agentFilter');
+      const agents = [...new Set(cards.map(c => c.agent).filter(Boolean))].sort();
+      const prev = sel.value;
+      sel.innerHTML = '<option value="all">All agents</option>' + agents.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
+      sel.value = agents.includes(prev) ? prev : 'all';
+    }
+
+    function cardMatches(c) {
+      if (state.agent !== 'all' && c.agent !== state.agent) return false;
+      if (state.q && !(c.id + ' ' + c.title + ' ' + c.raw).toLowerCase().includes(state.q)) return false;
+      return true;
+    }
+
+    function renderCard(c) {
+      const stages = (c.stages || []).map(s => `<span class="stage ${s.status === 'done' ? 'done' : ''}">${esc(s.icon)} ${s.num}</span>`).join('');
+      return `
+        <article class="card ${c.isDone ? 'done' : ''}">
+          <div class="card-top">
+            ${c.id ? `<span class="pill id">${esc(c.id)}</span>` : ''}
+            <span class="pill">${esc(c.agent)}</span>
+            ${c.modelDisplay ? `<span class="pill model">⚙️ ${esc(c.modelDisplay)}</span>` : ''}
+            ${c.needsModel ? `<span class="pill wait">🏷️ needs model</span>` : ''}
+            ${c.claimedBy ? `<span class="pill lock">🔒 ${esc(c.claimedBy)}</span>` : ''}
+          </div>
+          <div class="card-title">${esc(c.title)}</div>
+          ${c.preview ? `<div class="card-preview">${esc(c.preview)}</div>` : ''}
+          ${stages ? `<div class="stages">${stages}</div>` : ''}
+        </article>`;
+    }
+
+    function render() {
+      const parsed = BoardParse.parseAllBoards({
+        'MAIN-BOARD.md': state.raw['MAIN-BOARD.md'] || '',
+        'BACKLOG.md': state.raw['BACKLOG.md'] || '',
+        'LATER.md': state.raw['LATER.md'] || '',
+        'RECURRING.md': state.raw['RECURRING.md'] || '',
+      });
+      updateHeader(parsed.activeCards);
+
+      if (state.view === 'LANES') {
+        const lanes = BoardParse.parseLanes(state.raw['PROGRESS-MAP.md'] || '');
+        const finder = BoardParse.laneFinder(lanes);
+        const byLane = lanes.map(() => []);
+        for (const c of parsed.activeCards) {
+          if (c.isDone) continue;
+          const idx = finder(c);
+          if (idx >= 0) byLane[idx].push(c);
+        }
+        app.innerHTML = `<section class="lanes">${lanes.map((l, i) => `
+          <div class="lane">
+            <h3>${esc(l.name)} ${l.oneAtATime ? '<span class="pill wait">one at a time</span>' : ''}</h3>
+            ${l.runsOn ? `<div class="card-preview" style="margin-bottom:8px;">Runs on: ${esc(l.runsOn)}</div>` : ''}
+            ${byLane[i].length ? byLane[i].filter(cardMatches).map(renderCard).join('') : '<div class="empty">No open cards in this lane.</div>'}
+          </div>`).join('') || '<div class="empty">No PROGRESS-MAP.md loaded.</div>'}</section>`;
+        return;
+      }
+
+      const board = parsed.byBoard[state.view] || { columns: [], cards: [] };
+      if (!board.columns.length) {
+        app.innerHTML = `<div class="lanes"><div class="empty">No entries in ${esc(state.view)}.</div></div>`;
+        return;
+      }
+      app.innerHTML = `<section class="board">${board.columns.map(col => {
+        const items = board.cards.filter(c => c.column === col && cardMatches(c));
+        return `<div class="col"><h2><span>${esc(col)}</span><span class="count">${items.length}</span></h2>${items.length ? items.map(renderCard).join('') : '<div class="empty">Empty</div>'}</div>`;
+      }).join('')}</section>`;
+    }
+
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.view = btn.dataset.view;
+        render();
+      });
+    });
+    document.getElementById('searchBox').addEventListener('input', e => { state.q = e.target.value.trim().toLowerCase(); render(); });
+    document.getElementById('agentFilter').addEventListener('change', e => { state.agent = e.target.value; render(); });
+    document.getElementById('refreshBtn').addEventListener('click', loadLive);
+    document.getElementById('fileInput').addEventListener('change', async e => {
+      for (const f of e.target.files) state.raw[f.name] = await f.text();
+      dropzone.hidden = true;
+      render();
+    });
+    document.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag'); });
+    document.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
+    document.addEventListener('drop', async e => {
+      e.preventDefault(); dropzone.classList.remove('drag');
+      for (const f of e.dataTransfer.files) state.raw[f.name] = await f.text();
+      dropzone.hidden = true;
+      render();
+    });
+
+    loadLive();
+  </script>
+</body>
+</html>

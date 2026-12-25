@@ -1,0 +1,22 @@
+#!/bin/sh
+# Multi-Agent Card Studio pre-commit hook.
+# Enable once per clone with: git config core.hooksPath .githooks
+# (tools/session-start.sh enables it automatically.)
+
+top=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+gitdir=$(git rev-parse --git-dir 2>/dev/null) || exit 0
+
+# Allow merge / rebase commits carrying upstream changes.
+if [ -f "$gitdir/MERGE_HEAD" ] || [ -d "$gitdir/rebase-merge" ] || [ -d "$gitdir/rebase-apply" ]; then
+  exit 0
+fi
+
+PATH="$PATH:/usr/local/bin:/opt/homebrew/bin"
+export PATH
+
+if command -v node >/dev/null 2>&1 && [ -f "$top/tools/pre-commit-check.cjs" ]; then
+  node "$top/tools/pre-commit-check.cjs"
+  exit $?
+fi
+
+exit 0

@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "initialized": false,
+  "templateRepoSlug": "multi-agent-studio",
+  "project": {
+    "name": "My Project",
+    "slug": "my-project",
+    "summary": "Uninitialized studio — open your AI agent and follow BOOTSTRAP.md.",
+    "truthDoc": "PROJECT-RULES.md",
+    "checkCommand": "node tools/board-check.cjs && node tools/tidy-check.cjs && node tools/progress-map.cjs --check"
+  },
+  "workflow": {
+    "mode": "single-folder",
+    "leadAgent": "Antigravity",
+    "maxOpenCardChars": 400,
+    "maxClaimedCardChars": 450,
+    "recentlyCompletedLimit": 10
+  },
+  "agents": {
+    "Antigravity": {
+      "enabled": true,
+      "ruleFile": "GEMINI.md",
+      "ownedPaths": ["GEMINI.md", ".gemini/", ".agents/"],
+      "folderSuffix": "-antigravity",
+      "backlogHeading": "## 🛠️ Antigravity",
+      "stamps": [
+        "Carbon Orchestrator",
+        "Carbon Orchestrator (backup: Neon Orchestrator)",
+        "Carbon Orchestrator (backup: Opus)",
+        "Neon Orchestrator",
+        "Neon Orchestrator (backup: Carbon Orchestrator)",
+        "Neon Orchestrator (backup: Sol)"
+      ],
+      "helpers": ["Helium"]
+    },
+    "Main Claude": {
+      "enabled": false,
+      "ruleFile": "CLAUDE.md",
+      "ownedPaths": ["CLAUDE.md", ".claude/"],
+      "folderSuffix": "",
+      "backlogHeading": "## 🧠 Main Claude",
+      "stamps": [
+        "Opus",
+        "Opus (backup: Carbon Orchestrator)",
+        "Opus (backup: Sol)",
+        "Fable (backup: Opus)"
+      ],
+      "helpers": ["Sonnet", "Haiku"]
+    },
+    "Codex": {
+      "enabled": false,
+      "ruleFile": "AGENTS.md",
+      "ownedPaths": ["AGENTS.md", ".codex/"],
+      "folderSuffix": "-codex",
+      "backlogHeading": "## 🤖 Codex",
+      "stamps": [
+        "Astra",
+        "Astra (backup: Sol)",
+        "Astra (backup: Opus)",
+        "Sol",
+        "Sol (backup: Astra)",
+        "Sol (backup: Neon Orchestrator)"
+      ],
+      "helpers": ["Terra"]
+    },
+    "Grok": {
+      "enabled": false,
+      "ruleFile": "GROK.md",
+      "ownedPaths": ["GROK.md", ".cursor/"],
+      "folderSuffix": "-grok",
+      "backlogHeading": "## ⚡ Grok",
+      "stamps": [
+        "Grok 4.7",
+        "Grok 4.7 (backup: Neon Orchestrator)",
+        "Grok 4.7 (backup: Sol)"
+      ],
+      "helpers": []
+    }
+  },
+  "recurringLocks": []
+}

@@ -1,0 +1,8 @@
+---
+description: Multi-Agent Card Studio rules for Cursor / Grok sessions
+alwaysApply: true
+---
+
+Before doing project work, read `studio.json`, `GROK.md`, and `TEAM.md`.
+If `studio.json` has `"initialized": false`, follow `BOOTSTRAP.md` (with `docs/MODEL-PLAYBOOK.md`) first.
+Use `node tools/query.cjs` instead of reading large files whole, and commit only explicit file paths.

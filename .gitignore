@@ -1,0 +1,5 @@
+scratch/
+.DS_Store
+Thumbs.db
+node_modules/
+.studio-local.json
